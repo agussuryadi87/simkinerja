@@ -1,4 +1,67 @@
 <?php
+require_once APP_ROOT . '/lib/dasbor.php';
+$d = dsb_jad();
+$k = $d['kini'];
+$selisih = $d['lalu'] ? $k['n'] - $d['lalu']['n'] : 0;
+$eli = $d['eligible'];
+$ubin = [
+    ['Dosen ' . $d['tahun'], angka($k['n']), 'grup', '#2c8fc4', $d['lalu'] ? '<em class="dsb-naik">' . ($selisih >= 0 ? '+' : '−') . angka(abs($selisih)) . '</em> dari tahun lalu' : '', dsb_spark(array_column($d['per'], 'n')), url('jad_data')],
+    ['Tersertifikasi', angka($k['serdos']), 'centang', '#00957a', '<em>' . dsb_persen($k['serdos'], $k['n']) . '</em> dari dosen', dsb_meter($k['serdos'], $k['n']), url('jad_data')],
+    ['Berpendidikan S3', angka($k['s3']), 'topi', '#6a4ce2', '<em>' . dsb_persen($k['s3'], $k['n']) . '</em> dari dosen', dsb_meter($k['s3'], $k['n']), url('jad_data')],
+    ['Eligible kenaikan jabatan', angka(array_sum($eli)), 'tumbuh', '#d97a12', 'GB <em>' . angka($eli['gb']) . '</em> · LK <em>' . angka($eli['lk']) . '</em> · Lektor <em>' . angka($eli['lektor']) . '</em>', dsb_meter(array_sum($eli), $k['n']), url('jad_eligible')],
+];
+$kartuDsb = static function (string $judul, string $isi): string {
+    return '<section class="dsb-kartu"><header class="dsb-kepala"><div><h3>' . e($judul) . '</h3></div></header>' . $isi . '</section>';
+};
+$kosongDsb = '<p class="dsb-kosong">' . ikon('kosong', 30) . 'Belum ada data dosen</p>';
+$ramp = ['#86b8f4', '#5c9fee', '#3585e4', '#206bc6', '#15529e'];
+$barisJafung = [];
+$i = 0;
+foreach ($d['jafung'] as $nama => $n) {
+    $barisJafung[] = [$nama === 'Tenaga Pendidik / Belum Jafung' ? 'Belum berjabatan fungsional' : $nama, $n, angka($n) . ' · ' . dsb_persen($n, $k['n']), '', $ramp[$i++ % 5]];
+}
+$warnaPd = ['S2' => '#2c8fc4', 'S3' => '#6a4ce2'];
+$cadangan = ['#00957a', '#d97a12', '#a7afbd'];
+$pd = [];
+$i = 0;
+foreach ($d['pendidikan'] as $nama => $n) {
+    $pd[] = [$nama, $n, $warnaPd[$nama] ?? $cadangan[$i++ % 3]];
+}
+$warnaIk = ['#2468d8', '#f47230', '#00957a', '#a7afbd'];
+$ik = [];
+$i = 0;
+foreach (array_slice($d['ikatan'], 0, 4, true) as $nama => $n) {
+    $ik[] = [$nama, $n, $warnaIk[$i++]];
+}
+?>
+<link rel="stylesheet" href="<?= e(base_url('assets/css/dasbor.css') . '?v=' . filemtime(APP_ROOT . '/assets/css/dasbor.css')) ?>">
+<div class="dsb">
+  <section class="dsb-seksi">
+    <header class="dsb-bidang" style="--c:#2c8fc4"><span class="lambang"><?= ikon('topi', 22) ?></span><div><h2>Kepegawaian &amp; BKD · <?= (int) $d['tahun'] ?></h2></div><a class="buka no-cetak" href="<?= e(url('jad_data', ['tahun' => $d['tahun']])) ?>">Kelola data dosen <?= ikon('kanan', 14) ?></a></header>
+    <div class="dsb-angka">
+      <?php foreach ($ubin as [$lbl, $nilai, $ikonUbin, $warna, $ket, $gambar, $tautan]): ?>
+        <a class="dsb-kartu dsb-tile" style="--c:<?= $warna ?>" href="<?= e($tautan) ?>"><span class="dsb-tile-atas"><span class="dsb-ikon" style="--c:<?= $warna ?>"><?= ikon($ikonUbin, 17) ?></span><span><?= e($lbl) ?></span></span><strong><?= e($nilai) ?></strong><span class="dsb-tile-ket"><?= $ket ?></span><?= $gambar ?></a>
+      <?php endforeach; ?>
+    </div>
+    <div class="dsb-dua">
+      <?= $kartuDsb('Perkembangan dosen per tahun', $d['per'] ? dsb_kolom(array_map('strval', array_keys($d['per'])), [
+          ['Seluruh dosen', '#2468d8', array_column($d['per'], 'n')],
+          ['Tersertifikasi', '#00a37a', array_column($d['per'], 'serdos')],
+          ['Berpendidikan S3', '#f2a600', array_column($d['per'], 's3')],
+      ], ['angka' => 'akhir', 'kepala' => 'Tahun', 'aria' => 'Perkembangan jumlah dosen per tahun']) : $kosongDsb) ?>
+      <?= $kartuDsb('Jabatan fungsional', $k['n'] ? dsb_batang($barisJafung) : $kosongDsb) ?>
+    </div>
+    <div class="dsb-dua">
+      <?= $kartuDsb('Dosen per program studi', $d['prodi'] ? dsb_prodi($d['prodi']) : $kosongDsb) ?>
+      <?= $kartuDsb('Komposisi dosen', $k['n'] ? '<div class="dsb-komposisi">' . dsb_pita('Pendidikan tertinggi', $pd) . dsb_pita('Status penugasan', $ik) . '</div>' : $kosongDsb) ?>
+    </div>
+  </section>
+</div>
+<script src="<?= e(base_url('assets/js/dasbor.js') . '?v=' . filemtime(APP_ROOT . '/assets/js/dasbor.js')) ?>" defer></script>
+
+<details class="jad-rinci-penuh" id="jadRinci">
+<summary class="no-cetak"><?= ikon('rekap', 16) ?> Rincian grafik &amp; tabel per tahun</summary>
+<?php
 $rekap = jad_rekap();
 $tahun = JAD_TAHUN;
 $awal = reset($tahun);
@@ -149,3 +212,5 @@ $seri = static function (array $baris) use ($warnaKet): array {
   </section>
 </div>
 <?php endif; ?>
+</details>
+<script nonce="<?= csp_nonce() ?>">window.addEventListener('beforeprint', function () { var d = document.getElementById('jadRinci'); if (d) d.open = true; });</script>

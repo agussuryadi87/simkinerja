@@ -76,7 +76,7 @@ function hibah_navigasi(string $aktif): string
 {
     $o = '<div class="aset-bilah no-cetak"><div class="sambut-latar" aria-hidden="true"><div class="matahari"></div><div class="gambar gambar-rapat"></div><div class="lapis batik"></div></div>'
        . '<nav class="aset-nav" aria-label="Menu Perencanaan dan Hibah">';
-    foreach (['hibah' => ['Daftar Hibah', 'hibah'], 'hibah_rekap' => ['Rekap Hibah', 'rekap'], 'hibah_dokumen' => ['Dokumen', 'dokumen']] as $h => [$label, $ikon]) {
+    foreach (['hibah_dashboard' => ['Dashboard', 'rekap'], 'hibah' => ['Daftar Hibah', 'hibah'], 'hibah_rekap' => ['Rekap Hibah', 'rekap'], 'hibah_dokumen' => ['Dokumen', 'dokumen']] as $h => [$label, $ikon]) {
         $o .= '<div class="aset-grup"><a href="' . e(url($h)) . '"' . ($h === $aktif ? ' class="aktif" aria-current="page"' : '') . '>' . e($label) . '</a></div>';
     }
     return $o . '</nav></div>';

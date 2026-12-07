@@ -10,9 +10,6 @@ if (!in_array($tahun, $daftarTahun, true)) {
     $tahun = $tahunIni;
 }
 $id = (int) ($_GET['id'] ?? 0);
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !$id) {
-    redirect(url('rapb_prodi'));
-}
 $uang = static function (string $kunci): float {
     $v = str_replace(['.', ' '], '', post($kunci));
     return max(0.0, (float) str_replace(',', '.', $v));
@@ -290,13 +287,7 @@ else:
     $sembunyikanDaftar = true;
     ?>
 <?php if ($sembunyikanDaftar): ?>
-<div class="kartu rapb-disiapkan">
-  <div class="kartu-isi">
-    <span class="rapb-disiapkan-ikon"><?= ikon('dokumen', 30) ?></span>
-    <h2>RAPB sedang disiapkan dengan format baru</h2>
-    <p>Tampilan dan data RAPB lama disembunyikan sementara. Data lama tetap tersimpan dan tidak dihapus.</p>
-  </div>
-</div>
+<?php require APP_ROOT . '/views/dasbor_keu.php'; ?>
 <?php else: ?>
 <div class="baris-tahun">
 <div class="tab-kecil no-cetak">

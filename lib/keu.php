@@ -220,8 +220,8 @@ function keu_navigasi(string $h): string
 {
     $o = '<div class="aset-bilah no-cetak"><div class="sambut-latar" aria-hidden="true"><div class="matahari"></div><div class="gambar"></div><div class="lapis batik"></div></div>'
        . '<nav class="aset-nav" aria-label="Menu Bidang Keuangan">';
-    foreach (['rapb_prodi' => 'RAPB', 'audit' => 'Audit Independen', 'keu_dokumen' => 'Dokumen'] as $kunci => $label) {
-        $aktif = $kunci === $h || ($kunci === 'rapb_prodi' && strpos($h, 'rapb') === 0);
+    foreach (['rapb' => 'Dashboard', 'rapb_prodi' => 'RAPB', 'audit' => 'Audit Independen', 'keu_dokumen' => 'Dokumen'] as $kunci => $label) {
+        $aktif = $kunci === $h || ($kunci === 'rapb_prodi' && strpos($h, 'rapb_') === 0);
         $o .= '<div class="aset-grup"><a href="' . e(url($kunci)) . '"' . ($aktif ? ' class="aktif" aria-current="page"' : '') . '>' . e($label) . '</a></div>';
     }
     return $o . '</nav></div>';

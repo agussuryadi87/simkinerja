@@ -39,6 +39,7 @@ $daftarHalaman = [
     'jad_karyawan' => ['Data Karyawan',                           null],
     'jad_eligible' => ['Dosen Eligible',                          null],
     'hibah'        => ['Perencanaan dan Hibah',       'menu_hibah'],
+    'hibah_dashboard' => ['Dashboard Perencanaan dan Hibah', 'menu_hibah'],
     'hibah_rekap'  => ['Rekap Hibah',                 'menu_hibah'],
     'hibah_dokumen' => ['Dokumen Perencanaan dan Hibah', 'menu_hibah'],
     'rapb'         => ['RAPB',                                    null],

@@ -32,7 +32,7 @@
   document.addEventListener('change', function (e) {
     var s = e.target;
     if (!s.matches || !s.matches('select[data-pilih-tw]') || !s.form) { return; }
-    ['dari', 'sampai'].forEach(function (n) { if (s.form.elements[n]) { s.form.elements[n].value = ''; } });
+    ['dari', 'sampai', 'bln'].forEach(function (n) { if (s.form.elements[n]) { s.form.elements[n].value = ''; } });
     s.form.submit();
   });
   window.addEventListener('load', bilahAtas);
@@ -880,7 +880,7 @@
   });
 
   var akar = document.documentElement;
-  var temaKini = function () { return akar.classList.contains('tema-kantor') ? 'kantor' : 'hijau'; };
+  var temaKini = function () { return akar.classList.contains('tema-hijau') ? 'hijau' : 'kantor'; };
   var grupTema = $('#pilihTema');
   if (grupTema) {
     var tandaiTema = function () {
@@ -892,7 +892,8 @@
       if (!b) return;
       ev.stopPropagation();
       var t = b.getAttribute('data-tema');
-      akar.classList.toggle('tema-kantor', t === 'kantor');
+      akar.classList.toggle('tema-hijau', t === 'hijau');
+      document.querySelectorAll('link[data-hijau]').forEach(function (l) { l.href = l.getAttribute(t === 'hijau' ? 'data-hijau' : 'data-kantor'); });
       try { localStorage.setItem('simkin.tema', t); } catch (e) {}
       tandaiTema();
     });

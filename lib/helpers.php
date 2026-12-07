@@ -238,6 +238,85 @@ function tautan_sah(string $url): bool
     return $url === '' || (filter_var($url, FILTER_VALIDATE_URL) && preg_match('~^https?://~i', $url));
 }
 
+function warna_ke_hijau(int $r, int $g, int $b): array
+{
+    $maks = max($r, $g, $b) / 255;
+    $min = min($r, $g, $b) / 255;
+    $d = $maks - $min;
+    $l = ($maks + $min) / 2;
+    if ($d <= 0) {
+        return [$r, $g, $b];
+    }
+    $s = $d / (1 - abs(2 * $l - 1) ?: 1);
+    if ($maks === $r / 255) {
+        $h = 60 * fmod((($g - $b) / 255) / $d, 6);
+    } elseif ($maks === $g / 255) {
+        $h = 60 * ((($b - $r) / 255) / $d + 2);
+    } else {
+        $h = 60 * ((($r - $g) / 255) / $d + 4);
+    }
+    $h = $h < 0 ? $h + 360 : $h;
+    if ($h < 188 || $h > 258 || $s < 0.18) {
+        return [$r, $g, $b];
+    }
+    $h = fmod(348 + ($h - 215) * 0.18 + 360, 360);
+    if ($l >= 0.75) {
+        $s *= 0.45;
+    } elseif ($l >= 0.55) {
+        $s *= 0.68;
+    } else {
+        $s = min(1.0, $s * 1.02);
+        $l *= 0.94;
+    }
+    $c = (1 - abs(2 * $l - 1)) * $s;
+    $x = $c * (1 - abs(fmod($h / 60, 2) - 1));
+    $m = $l - $c / 2;
+    $urutan = [[$c, $x, 0], [$x, $c, 0], [0, $c, $x], [0, $x, $c], [$x, 0, $c], [$c, 0, $x]];
+    [$rr, $gg, $bb] = $urutan[(int) floor($h / 60) % 6];
+    return [(int) round(($rr + $m) * 255), (int) round(($gg + $m) * 255), (int) round(($bb + $m) * 255)];
+}
+
+function css_ke_hijau(string $css): string
+{
+    return (string) preg_replace_callback('~([^{}]*)\{([^{}]*)\}~', static function (array $aturan): string {
+        if (strpos($aturan[1], 'data-tema') !== false) {
+            return $aturan[0];
+        }
+        $isi = preg_replace_callback('~(#|%23)([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-fA-F])~', static function (array $m): string {
+            $hex = $m[2];
+            if (strlen($hex) < 6) {
+                $hex = preg_replace('/(.)/', '$1$1', $hex);
+            }
+            [$r, $g, $b] = warna_ke_hijau(hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2)));
+            return $m[1] . sprintf('%02x%02x%02x', $r, $g, $b) . substr($hex, 6);
+        }, $aturan[2]);
+        $isi = preg_replace_callback('~(rgba?\(\s*)(\d{1,3})(\s*,\s*)(\d{1,3})(\s*,\s*)(\d{1,3})~', static function (array $m): string {
+            [$r, $g, $b] = warna_ke_hijau((int) $m[2], (int) $m[4], (int) $m[6]);
+            return $m[1] . $r . $m[3] . $g . $m[5] . $b;
+        }, (string) $isi);
+        return $aturan[1] . '{' . $isi . '}';
+    }, $css);
+}
+
+function css_hijau(string $relatif): string
+{
+    $sumber = APP_ROOT . '/' . $relatif;
+    $tujuanRel = (string) preg_replace('/\.css$/', '-hijau.css', $relatif);
+    $tujuan = APP_ROOT . '/' . $tujuanRel;
+    if (is_file($sumber) && (!is_file($tujuan) || filemtime($tujuan) < max(filemtime($sumber), filemtime(__FILE__)))) {
+        $hasil = css_ke_hijau((string) file_get_contents($sumber));
+        $sementara = $tujuan . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        if ($hasil !== '' && @file_put_contents($sementara, $hasil) !== false && !@rename($sementara, $tujuan)) {
+            @unlink($tujuan);
+            @rename($sementara, $tujuan);
+        }
+        @unlink($sementara);
+        clearstatcache();
+    }
+    $pakai = is_file($tujuan) ? $tujuanRel : $relatif;
+    return base_url($pakai) . '?v=' . (is_file(APP_ROOT . '/' . $pakai) ? filemtime(APP_ROOT . '/' . $pakai) : APP_VER);
+}
+
 function tautan_bukti_html(string $url, string $label = 'Bukti'): string
 {
     $url = trim($url);

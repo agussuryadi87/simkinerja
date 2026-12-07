@@ -219,5 +219,6 @@ $jenisPilih = $v('jenis', 'sarana') === 'prasarana' ? 'prasarana' : 'sarana';
     <?php endif; ?>
     <p class="publik-catatan">&copy; <?= date('Y') ?> Bidang Sarana dan Prasarana <?= APP_UNIT_PENDEK ?> · <?= APP_INST_PENDEK ?></p>
   </main>
+  <script src="<?= e(base_url('assets/js/pilih-cari.js') . '?v=' . (is_file(APP_ROOT . '/assets/js/pilih-cari.js') ? filemtime(APP_ROOT . '/assets/js/pilih-cari.js') : APP_VER)) ?>"></script>
 </body>
 </html>

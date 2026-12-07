@@ -15,6 +15,31 @@ if ($twLap < 1 || $twLap > 4) {
     $twLap = isset($_GET['dari']) && tanggal_sah((string) $_GET['dari']) ? tw_dari_tanggal($periode, (string) $_GET['dari']) : tw_berjalan($periode);
 }
 [$dari, $sampai] = tw_rentang($periode, $twLap);
+$daftarBulan = [];
+$kursor = new DateTime(substr($periode['mulai'], 0, 7) . '-01');
+for ($i = 0; $i < 12; $i++) {
+    $daftarBulan[$kursor->format('Y-m')] = NAMA_BULAN[(int) $kursor->format('n')] . ' ' . $kursor->format('Y');
+    $kursor->modify('+1 month');
+}
+$blnLap = is_string($_GET['bln'] ?? null) && isset($daftarBulan[$_GET['bln']]) ? $_GET['bln'] : '';
+if ($blnLap !== '') {
+    $dari = $blnLap . '-01';
+    $sampai = date('Y-m-t', strtotime($dari));
+    $twLap = tw_dari_tanggal($periode, $dari);
+}
+$opsiBulan = static function (string $kosong) use ($daftarBulan, $blnLap): string {
+    $h = '<option value="">' . e($kosong) . '</option>';
+    foreach ($daftarBulan as $k => $label) {
+        $h .= '<option value="' . $k . '"' . ($blnLap === $k ? ' selected' : '') . '>' . e($label) . '</option>';
+    }
+    return $h;
+};
+$capaianBulan = static function (int $idPegawai) use ($periode, $twLap, $dari, $sampai): array {
+    if (capaian_dikosongkan((int) $periode['id'], $idPegawai, $twLap)) {
+        return ['persen' => null, 'hari_kerja' => 0, 'hari_tercatat' => 0, 'jam_diakui' => 0.0, 'dikosongkan' => true];
+    }
+    return capaian_harian_rentang((int) $periode['id'], $idPegawai, $dari, $sampai);
+};
 $pilihTw = static function () use ($twLap, $periode): string {
     $h = '<div class="form-baris"><label class="fl">Triwulan</label><select name="tw" data-pilih-tw>'
        . '';
@@ -22,6 +47,9 @@ $pilihTw = static function () use ($twLap, $periode): string {
         $h .= '<option value="' . $t . '"' . ($twLap === $t ? ' selected' : '') . '>' . e(tw_label($periode, $t)) . '</option>';
     }
     return $h . '</select></div>';
+};
+$pilihBulan = static function () use ($opsiBulan): string {
+    return '<div class="form-baris"><label class="fl">Bulan</label><select name="bln" data-auto-kirim data-tanpa-cari>' . $opsiBulan('Satu triwulan penuh') . '</select></div>';
 };
 
 $pegawaiId = (int) ($_GET['p'] ?? 0);
@@ -41,36 +69,22 @@ if ($pegawaiId) {
           ORDER BY k.tanggal, k.jam_mulai, k.id',
         [$pid, $pegawaiId, $dari, $sampai]
     );
-    if (($_GET['unduh'] ?? '') === 'csv') {
-        while (ob_get_level() > 0) ob_end_clean();
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="kegiatan-' . preg_replace('/[^a-z0-9]+/i', '-', $pg['nama']) . '-' . $dari . '.csv"');
-        $f = fopen('php://output', 'w');
-        fwrite($f, "\xEF\xBB\xBF");
-        fputcsv($f, ['Tanggal', 'Jam mulai', 'Jam selesai', 'Jenis', 'Kehadiran', 'Kegiatan', 'Kepanitiaan', 'Pemberi tugas', 'Uraian', 'Hasil', 'Satuan', 'Status', 'Bukti'], ';');
-        foreach ($kegiatan as $k) {
-            fputcsv($f, array_map('csv_aman', [$k['tanggal'], jam_pendek($k['jam_mulai']), jam_pendek($k['jam_selesai']), JENIS_KERJA[$k['jenis']]['pendek'],
-                KEHADIRAN_KERJA[$k['kehadiran'] ?? 'masuk']['label'] ?? 'Masuk kerja', $k['judul'], $k['kepanitiaan'], $k['pemberi_tugas'], $k['uraian'], $k['hasil'], $k['satuan'],
-                STATUS_KEGIATAN[$k['status']]['label'], $k['tautan_bukti']]), ';');
-        }
-        exit;
-    }
     $evTw = evaluasi_tw_pegawai($pid, [$pegawaiId])[$pegawaiId] ?? [];
-    $capaian = $twLap ? capaian_evaluasi($periode, $pegawaiId, $twLap, $evTw[$twLap] ?? null) : capaian_rentang_evaluasi($periode, $pegawaiId, $dari, $sampai, $evTw);
+    $capaian = $blnLap !== '' ? $capaianBulan($pegawaiId) : capaian_evaluasi($periode, $pegawaiId, $twLap, $evTw[$twLap] ?? null);
     $nc = $capaian['persen'];
     $tahunan = nilai_tahunan($evTw);
     $ring = ringkasan_kegiatan($pid, [$pegawaiId], $dari, $sampai)[$pegawaiId];
     $subjudul = $pg['nama'];
     ?>
     <div class="no-cetak" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px">
-      <?php if ($rekap): ?><a class="btn btn-garis btn-kecil" href="<?= e(url('laporan', ['dari' => $dari, 'sampai' => $sampai])) ?>"><?= ikon('kembali', 14) ?> Rekap</a><?php endif; ?>
+      <?php if ($rekap): ?><a class="btn btn-garis btn-kecil" href="<?= e(url('laporan', ['tw' => $twLap, 'bln' => $blnLap ?: null])) ?>"><?= ikon('kembali', 14) ?> Rekap</a><?php endif; ?>
       <form method="get" class="saring" style="margin:0">
         <input type="hidden" name="h" value="laporan"><input type="hidden" name="p" value="<?= $pegawaiId ?>">
         <?= $pilihTw() ?>
+        <?= $pilihBulan() ?>
         <button class="btn btn-garis" type="submit"><?= ikon('filter', 15) ?> Terapkan</button>
       </form>
       <div style="margin-left:auto;display:flex;gap:8px">
-        <a class="btn btn-garis btn-kecil" href="<?= e(url('laporan', ['p' => $pegawaiId, 'dari' => $dari, 'sampai' => $sampai, 'unduh' => 'csv'])) ?>"><?= ikon('unduh', 14) ?> Unduh CSV</a>
         <button class="btn btn-utama btn-kecil" type="button" data-cetak><?= ikon('cetak', 14) ?> Cetak</button>
       </div>
     </div>
@@ -81,6 +95,7 @@ if ($pegawaiId) {
         <h2 style="margin:6px 0 2px;font-size:1.15rem">LAPORAN KINERJA PEGAWAI</h2>
         <div class="kecil"><?= APP_UNIT ?> · <?= APP_INST ?></div>
         <div class="kecil lemah"><?= e($periode['nama']) ?> · <?= e(tanggal_id($dari)) ?> s.d. <?= e(tanggal_id($sampai)) ?></div>
+        <?php if ($blnLap !== ''): ?><div class="kecil"><b>Bulan <?= e($daftarBulan[$blnLap]) ?></b></div><?php endif; ?>
       </div>
       <div class="kartu-isi">
         <div class="grid grid-2">
@@ -127,7 +142,7 @@ if ($pegawaiId) {
           $perHari[$k['tanggal']]['jam'] = ($perHari[$k['tanggal']]['jam'] ?? 0) + durasi_jam($k['jam_mulai'], $k['jam_selesai']);
       } ?>
       <div class="tabel-bungkus"><table class="tabel tabel-per-hari tabel-laporan-rinci">
-        <thead><tr><th>No</th><th>Jam</th><th>Total jam kerja</th><th>Kegiatan</th><th>Jenis</th><th>Hasil</th><th>Status</th></tr></thead>
+        <thead><tr><th>No</th><th>Jam</th><th>Total jam kerja</th><th>Kegiatan</th><th>Jenis</th><th>Hasil</th><th>Link Bukti</th></tr></thead>
         <tbody>
         <?php if (!$kegiatan): ?><tr><td colspan="7" class="tengah lemah">Tidak ada kegiatan pada rentang ini.</td></tr><?php endif; ?>
         <?php $hariKini = null; $urutHari = 0; foreach ($kegiatan as $i => $k):
@@ -143,7 +158,7 @@ if ($pegawaiId) {
               <?php if ($k['pemberi_tugas']): ?><span class="sub">Penugasan: <?= e($k['pemberi_tugas']) ?></span><?php endif; ?></td>
             <td class="tengah"><?= e(JENIS_KERJA[$k['jenis']]['pendek']) ?></td>
             <td class="kiri"><?= e($k['hasil'] ?: '-') ?><?= $k['hasil'] && $k['satuan'] ? ' <span class="lemah">(' . e($k['satuan']) . ')</span>' : '' ?></td>
-            <td class="tengah"><?= e(STATUS_KEGIATAN[$k['status']]['label']) ?></td></tr>
+            <td class="tengah sel-bukti"><?php $hb = ($k['tautan_bukti'] ? '<span class="sub">' . tautan_bukti_html((string) $k['tautan_bukti']) . '</span>' : '') . tautan_foto_kegiatan((int) $k['id']); ?><?= $hb !== '' ? $hb : '<span class="lemah">-</span>' ?></td></tr>
         <?php endforeach; ?>
         </tbody>
         <?php if ($kegiatan): ?>
@@ -191,7 +206,7 @@ $data = [];
 foreach ($pegawai as $p) {
     $id = (int) $p['id'];
     $evTw = $evs[$id] ?? [];
-    $cap = $twLap ? capaian_evaluasi($periode, $id, $twLap, $evTw[$twLap] ?? null) : capaian_rentang_evaluasi($periode, $id, $dari, $sampai, $evTw);
+    $cap = $blnLap !== '' ? $capaianBulan($id) : capaian_evaluasi($periode, $id, $twLap, $evTw[$twLap] ?? null);
     $nilaiTw = [];
     for ($t = 1; $t <= 4; $t++) {
         $e = $evTw[$t] ?? null;
@@ -212,30 +227,6 @@ foreach ($pegawai as $p) {
     ];
 }
 
-if (($_GET['unduh'] ?? '') === 'csv') {
-    while (ob_get_level() > 0) ob_end_clean();
-    header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="rekap-kinerja-bauk-' . $dari . '-' . $sampai . '.csv"');
-    $f = fopen('php://output', 'w');
-    fwrite($f, "\xEF\xBB\xBF");
-    fputcsv($f, ['Nama', 'Jabatan', 'Unit', 'Rutin', 'Kepanitiaan', 'Insidental', 'Jum. Kegiatan', 'Terverifikasi', 'Jum. Jam kerja',
-                 'Target jam (' . JAM_KERJA_HARIAN . ' jam x ' . HARI_KERJA_SEPEKAN . ' hari x ' . PEKAN_SEBULAN . ' minggu x ' . $targetJam['bulan'] . ' bulan)', 'Ketercapaian jam (%)', 'Keterangan jam', 'Capaian pencatatan (%)', 'Nilai TW1', 'Nilai TW2', 'Nilai TW3', 'Nilai TW4',
-                 $twLap ? 'Nilai TW' . $twLap : 'Nilai tahunan', 'Predikat'], ';');
-    foreach ($data as $d) {
-        $baris = [$d['nama'], $d['jabatan'], $d['unit_nama'], $d['r']['rutin'], $d['r']['panitia'], $d['r']['insidental'],
-            $d['r']['total'], $d['r']['disetujui'], angka($d['r']['jam'], 1), $targetJam['jam'],
-            $d['ket_jam']['persen'] === null ? '' : angka($d['ket_jam']['persen'], 1), $d['ket_jam']['label'],
-            $d['capaian'] === null ? '' : angka($d['capaian'], 2)];
-        foreach ($d['nilai_tw'] as $n) {
-            $baris[] = $n === null ? '' : angka($n, 2);
-        }
-        $baris[] = $d['nilai'] === null ? '' : angka($d['nilai'], 2);
-        $baris[] = $d['predikat'];
-        fputcsv($f, array_map('csv_aman', $baris), ';');
-    }
-    exit;
-}
-
 $total = ['rutin' => 0, 'panitia' => 0, 'insidental' => 0, 'total' => 0, 'jam' => 0.0];
 foreach ($data as $d) {
     foreach ($total as $k => $_) {
@@ -250,12 +241,12 @@ $subjudul = tanggal_id($dari) . ' s.d. ' . tanggal_id($sampai);
   <input type="hidden" name="h" value="laporan">
   <?php if ($semua): ?><input type="hidden" name="semua" value="1"><?php endif; ?>
   <div class="form-baris"><label class="fl">Unit</label>
-    <select name="unit"><?= opsi_unit($unitFilter, 'Semua unit') ?></select></div>
+    <select name="unit" data-auto-kirim data-tanpa-cari><?= opsi_unit($unitFilter, 'Semua unit') ?></select></div>
   <?= $pilihTw() ?>
+  <?= $pilihBulan() ?>
   <button class="btn btn-garis" type="submit"><?= ikon('filter', 15) ?> Terapkan</button>
   <div style="margin-left:auto;display:flex;gap:8px">
-    <a class="btn btn-garis" href="<?= e(url('laporan', ['unit' => $unitFilter ?: null, 'tw' => $twLap ?: null, 'dari' => $twLap ? null : $dari, 'sampai' => $twLap ? null : $sampai, 'unduh' => 'csv'])) ?>"><?= ikon('unduh', 15) ?> Unduh CSV</a>
-    <?php $paramRekap = ['unit' => $unitFilter ?: null, 'tw' => $twLap ?: null, 'dari' => $twLap ? null : $dari, 'sampai' => $twLap ? null : $sampai]; ?>
+    <?php $paramRekap = ['unit' => $unitFilter ?: null, 'tw' => $twLap, 'bln' => $blnLap ?: null]; ?>
     <?php if ($semua): ?>
       <a class="btn btn-garis" href="<?= e(url('laporan', $paramRekap)) ?>"><?= ikon('kembali', 15) ?> Kembali ke rekap</a>
       <button class="btn btn-garis" type="button" data-buka="tiraiCetak"><?= ikon('filter', 15) ?> Pilihan cetak</button>
@@ -271,10 +262,14 @@ $subjudul = tanggal_id($dari) . ' s.d. ' . tanggal_id($sampai);
   <div class="modal sempit">
     <form method="get">
       <input type="hidden" name="h" value="laporan"><input type="hidden" name="cetak" value="1">
-      <?php if ($unitFilter): ?><input type="hidden" name="unit" value="<?= (int) $unitFilter ?>"><?php endif; ?>
+
       <div class="modal-kepala"><h2>Pilihan cetak laporan</h2>
         <button type="button" class="tutup" data-tutup aria-label="Tutup"><?= ikon('tutup', 16) ?></button></div>
       <div class="modal-isi">
+        <div class="form-baris">
+          <label class="fl">Unit yang dicetak</label>
+          <select name="unit" data-tanpa-cari><?= opsi_unit($unitFilter, 'Semua unit') ?></select>
+        </div>
         <div class="form-baris">
           <label class="fl">Periode laporan</label>
           <div class="opsi-cetak">
@@ -285,6 +280,10 @@ $subjudul = tanggal_id($dari) . ' s.d. ' . tanggal_id($sampai);
             <label><input type="radio" name="tw" value="">
               <span><b>Seluruh periode</b><small>Dari awal sampai akhir periode kinerja</small></span></label>
           </div>
+        </div>
+        <div class="form-baris">
+          <label class="fl">Cetak per bulan</label>
+          <select name="bln" data-tanpa-cari><?= $opsiBulan('Tidak, ikut periode di atas') ?></select>
         </div>
         <div class="form-baris mb0">
           <label class="fl">Isi cetakan</label>
@@ -308,7 +307,8 @@ $subjudul = tanggal_id($dari) . ' s.d. ' . tanggal_id($sampai);
   <h2 style="margin:0">REKAPITULASI KINERJA PEGAWAI</h2>
   <div><?= APP_UNIT ?> · <?= APP_INST ?></div>
   <div><?= e($periode['nama']) ?> · <?= e(tanggal_id($dari)) ?> s.d. <?= e(tanggal_id($sampai)) ?></div>
-  <?php if ($twLap): ?><div><b><?= e(tw_label($periode, $twLap, true)) ?></b></div><?php endif; ?>
+  <div><b><?= e($blnLap !== '' ? 'Bulan ' . $daftarBulan[$blnLap] : tw_label($periode, $twLap, true)) ?></b></div>
+  <?php if ($unitFilter): ?><div><b>Unit: <?= e((string) val('SELECT nama FROM unit WHERE id = ?', [$unitFilter], '-')) ?></b></div><?php endif; ?>
 </div>
 
 
@@ -316,7 +316,7 @@ $subjudul = tanggal_id($dari) . ' s.d. ' . tanggal_id($sampai);
   <div class="kartu-kepala"><h2><?= ikon('rekap', 18) ?> Rekapitulasi kinerja pegawai</h2></div>
   <div class="tabel-bungkus"><table class="tabel tabel-rekap-tengah">
     <thead><tr><th class="kolom-no">No</th><th>Pegawai</th><th class="angka">Rutin</th><th class="angka">Kepanitiaan</th><th class="angka">Insidental</th><th class="angka">Jum. Kegiatan</th>
-      <th class="angka">Jum. Jam kerja</th><th class="angka" title="<?= JAM_KERJA_HARIAN ?> jam per hari x <?= HARI_KERJA_SEPEKAN ?> hari kerja (Senin-Jumat) x <?= PEKAN_SEBULAN ?> minggu x <?= $targetJam['bulan'] ?> bulan dalam satu triwulan">Target jam<span class="sub-judul"><?= JAM_KERJA_HARIAN ?> jam x <?= HARI_KERJA_SEPEKAN ?> hari x <?= PEKAN_SEBULAN ?> mgg x <?= $targetJam['bulan'] ?> bln</span></th><th style="min-width:120px">Capaian</th>
+      <th class="angka">Jum. Jam kerja</th><th class="angka" title="<?= JAM_KERJA_HARIAN ?> jam per hari x <?= HARI_KERJA_SEPEKAN ?> hari kerja (Senin-Jumat) x <?= PEKAN_SEBULAN ?> minggu x <?= $targetJam['bulan'] ?> bulan">Target jam<span class="sub-judul"><?= JAM_KERJA_HARIAN ?> jam x <?= HARI_KERJA_SEPEKAN ?> hari x <?= PEKAN_SEBULAN ?> mgg x <?= $targetJam['bulan'] ?> bln</span></th><th style="min-width:120px">Capaian</th>
       <th class="tengah">TW1</th><th class="tengah">TW2</th><th class="tengah">TW3</th><th class="tengah">TW4</th>
       <th class="angka"><?= $twLap ? 'Nilai TW' . $twLap : 'Nilai tahunan' ?></th><th>Predikat</th><th class="no-cetak kolom-aksi">Aksi</th></tr></thead>
     <tbody>
@@ -335,7 +335,7 @@ $subjudul = tanggal_id($dari) . ' s.d. ' . tanggal_id($sampai);
         <?php endforeach; ?>
         <td class="angka"><b><?= $d['nilai'] === null ? '-' : angka($d['nilai'], 2) ?></b></td>
         <td><?= $d['nilai'] === null ? '<span class="lemah kecil">belum final</span>' : lencana($pr['label'], $pr['warna']) ?></td>
-        <td class="no-cetak kanan-teks"><a class="btn btn-hantu btn-kecil" href="<?= e(url('laporan', ['p' => $d['id'], 'tw' => $twLap ?: null, 'dari' => $twLap ? null : $dari, 'sampai' => $twLap ? null : $sampai])) ?>">Rincian <?= ikon('kanan', 13) ?></a></td>
+        <td class="no-cetak kanan-teks"><a class="btn btn-hantu btn-kecil" href="<?= e(url('laporan', ['p' => $d['id'], 'tw' => $twLap, 'bln' => $blnLap ?: null])) ?>">Rincian <?= ikon('kanan', 13) ?></a></td>
       </tr>
     <?php endforeach; ?>
     </tbody>

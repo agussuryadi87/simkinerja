@@ -70,10 +70,10 @@ $menuAdmin = can_salah_satu(['pengguna_kelola', 'peran_kelola', 'unit_kelola', '
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($judul) ?> · <?= APP_NAME ?> <?= APP_UNIT_PENDEK ?></title>
 <link rel="icon" href="<?= e(base_url('assets/img/favicon.png')) ?>">
-<link rel="stylesheet" href="<?= e(aset('assets/css/app.css')) ?>">
-<link rel="stylesheet" href="<?= e(aset('assets/css/tema-kantor.css')) ?>">
+<link rel="stylesheet" href="<?= e(aset('assets/css/app.css')) ?>" data-kantor="<?= e(aset('assets/css/app.css')) ?>" data-hijau="<?= e(css_hijau('assets/css/app.css')) ?>">
+<link rel="stylesheet" href="<?= e(aset('assets/css/tema-kantor.css')) ?>" data-kantor="<?= e(aset('assets/css/tema-kantor.css')) ?>" data-hijau="<?= e(css_hijau('assets/css/tema-kantor.css')) ?>">
 <script nonce="<?= csp_nonce() ?>">
-  (function () { var t = 'kantor'; try { t = localStorage.getItem('simkin.tema') || 'kantor'; } catch (e) {} if (t !== 'hijau') document.documentElement.classList.add('tema-kantor'); try { localStorage.removeItem('simkin.penuh'); } catch (e) {} if (window.top !== window.self) document.documentElement.classList.add('layar-penuh', 'dalam-bingkai'); try { var sk = Math.min(1.2, Math.max(0.68, (window.screen.width || 1536) / 1920)); document.documentElement.style.setProperty('--skala', sk.toFixed(3)); } catch (e) {} })();
+  (function () { var t = 'kantor'; try { t = localStorage.getItem('simkin.tema') || 'kantor'; } catch (e) {} document.documentElement.classList.add('tema-kantor'); if (t === 'hijau') { document.documentElement.classList.add('tema-hijau'); [].forEach.call(document.querySelectorAll('link[data-hijau]'), function (l) { l.href = l.getAttribute('data-hijau'); }); } try { localStorage.removeItem('simkin.penuh'); } catch (e) {} if (window.top !== window.self) document.documentElement.classList.add('layar-penuh', 'dalam-bingkai'); try { var sk = Math.min(1.2, Math.max(0.68, (window.screen.width || 1536) / 1920)); document.documentElement.style.setProperty('--skala', sk.toFixed(3)); } catch (e) {} })();
 </script>
 </head>
 <body data-hal="<?= e($h) ?>" class="<?= in_array($h, ['kegiatan', 'pantau', 'evaluasi', 'pengembangan', 'pengguna', 'peran', 'unit', 'periode', 'absensi', 'laporan', 'rapb_lkps', 'hibah', 'hibah_rekap', 'hibah_dokumen', 'jad_data', 'jad_eligible', 'aset_kk_rekap'], true) ? 'lanskap' : (in_array($h, ['rapb_prodi', 'rapb_upps'], true) ? 'rapb-a4' : '') ?>">
@@ -123,7 +123,7 @@ $menuAdmin = can_salah_satu(['pengguna_kelola', 'peran_kelola', 'unit_kelola', '
 
     <?php $bolehKk = !$bolehAset && kk_boleh(); ?>
     <?php if ($bolehAset || $bolehKk || $bolehKeu || $bolehJad || can_salah_satu(['menu_rapat', 'menu_hibah'])): ?>
-    <?php grup_awal('Modul Layanan', 'terintegrasi', array_merge(['rapat', 'rapat_dokumen', 'hibah', 'hibah_rekap', 'hibah_dokumen'], keu_halaman_aktif(), jad_halaman_aktif(), aset_halaman_aktif())); ?>
+    <?php grup_awal('Modul Layanan', 'terintegrasi', array_merge(['rapat', 'rapat_dokumen', 'hibah_dashboard', 'hibah', 'hibah_rekap', 'hibah_dokumen'], keu_halaman_aktif(), jad_halaman_aktif(), aset_halaman_aktif())); ?>
       <?php $keuAktif = in_array($h, keu_halaman_aktif(), true); ?>
       <?php if ($bolehKeu): ?>
       <a href="<?= e(url('rapb')) ?>"<?= $keuAktif ? ' class="aktif"' : '' ?> title="Bidang Keuangan"><?= ikon('audit', 18) ?><span>Bidang Keuangan</span></a>
@@ -140,7 +140,7 @@ $menuAdmin = can_salah_satu(['pengguna_kelola', 'peran_kelola', 'unit_kelola', '
       <?php if (can('menu_rapat')): ?>
       <a href="<?= e(url('rapat')) ?>"<?= in_array($h, ['rapat', 'rapat_dokumen'], true) ? ' class="aktif"' : '' ?> title="Administrasi Surat"><?= ikon('grup', 18) ?><span>Administrasi Surat</span><?= $rtlTerbukaMenu > 0 ? '<span class="lencana">' . $rtlTerbukaMenu . '</span>' : '' ?></a>
       <?php endif; ?>
-      <?php if (can('menu_hibah')): ?><a href="<?= e(url('hibah')) ?>"<?= in_array($h, ['hibah', 'hibah_rekap', 'hibah_dokumen'], true) ? ' class="aktif"' : '' ?> title="Perencanaan dan Hibah"><?= ikon('hibah', 18) ?><span>Perencanaan dan Hibah</span></a><?php endif; ?>
+      <?php if (can('menu_hibah')): ?><a href="<?= e(url('hibah_dashboard')) ?>"<?= in_array($h, ['hibah_dashboard', 'hibah', 'hibah_rekap', 'hibah_dokumen'], true) ? ' class="aktif"' : '' ?> title="Perencanaan dan Hibah"><?= ikon('hibah', 18) ?><span>Perencanaan dan Hibah</span></a><?php endif; ?>
     </nav>
     <?php endif; ?>
 
@@ -231,7 +231,7 @@ $menuAdmin = can_salah_satu(['pengguna_kelola', 'peran_kelola', 'unit_kelola', '
               <?php if ($u['unit_nama']): ?><span class="lemah"><?= e($u['unit_nama']) ?></span><?php endif; ?>
             </div>
             <a href="<?= e(url('profil')) ?>"><?= ikon('profil', 16) ?> Profil &amp; kata sandi</a>
-            <div class="pilih-tema-grup" id="pilihTema"><small>Tampilan</small><div class="pilih-tema-pilihan"><button type="button" data-tema="kantor"><i></i>Kantor</button><button type="button" data-tema="hijau"><i></i>Hijau klasik</button></div></div>
+            <div class="pilih-tema-grup" id="pilihTema"><small>Tampilan</small><div class="pilih-tema-pilihan"><button type="button" data-tema="kantor"><i></i>Kantor</button><button type="button" data-tema="hijau"><i></i>Marun</button></div></div>
             <form method="post" action="<?= e(url('logout')) ?>">
               <?= csrf_field() ?>
               <button type="submit"><?= ikon('keluar', 16) ?> Keluar</button>
@@ -314,5 +314,6 @@ $menuAdmin = can_salah_satu(['pengguna_kelola', 'peran_kelola', 'unit_kelola', '
 <?php endif; ?>
 
 <script src="<?= e(aset('assets/js/app.js')) ?>"></script>
+<script src="<?= e(aset('assets/js/pilih-cari.js')) ?>"></script>
 </body>
 </html>

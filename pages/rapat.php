@@ -828,6 +828,27 @@ if ($idTerlihat) {
     <?php endif; ?>
   </div>
 <?php else: ?>
+<?php if ($cari === '' && $fJenis === '' && !$fUnit):
+require_once APP_ROOT . '/lib/dasbor.php';
+$sr = dsb_surat();
+?>
+<?= dsb_muat() ?>
+<div class="dsb no-cetak" style="margin-bottom:16px">
+  <section class="dsb-seksi">
+    <?= dsb_kepala('Administrasi Surat', 'grup', '#2b4c7e', url('rapat_dokumen'), 'Dokumen') ?>
+    <?= dsb_ubin([
+        ['Berita acara rapat', angka($sr['jumlah']), 'catatan', '#2468d8', '<em>' . angka($sr['final']) . '</em> sudah final', dsb_meter($sr['final'], $sr['jumlah']), url('rapat')],
+        ['Kehadiran peserta', dsb_persen($sr['hadir'], $sr['peserta']), 'centang', '#00957a', '<em>' . angka($sr['hadir']) . '</em> dari ' . angka($sr['peserta']) . ' undangan', dsb_meter($sr['hadir'], $sr['peserta']), url('rapat')],
+        ['Tindak lanjut terbuka', angka($sr['rtlTotal'] - $sr['rtlSelesai']), 'segitiga', '#d9465f', '<em>' . angka($sr['rtlSelesai']) . '</em> dari ' . angka($sr['rtlTotal']) . ' selesai', dsb_meter($sr['rtlSelesai'], $sr['rtlTotal']), url('rapat', ['tab' => 'rtl'])],
+        ['Foto dokumentasi', angka($sr['foto']), 'dokumen', '#6a4ce2', '<em>' . angka($sr['berfoto']) . '</em> rapat berfoto', dsb_meter($sr['berfoto'], $sr['jumlah']), url('rapat')],
+    ]) ?>
+    <div class="dsb-dua">
+      <?= dsb_kartu('Rapat per bulan · 6 bulan', array_sum($sr['perBulan']) ? dsb_kolom($sr['bulan'], [['Rapat', '#2468d8', $sr['perBulan']]], ['kepala' => 'Bulan', 'aria' => 'Jumlah rapat enam bulan terakhir']) : dsb_kosong('Belum ada rapat dalam 6 bulan')) ?>
+      <?= dsb_kartu('Status tindak lanjut', $sr['rtlTotal'] ? dsb_donat([['Selesai', $sr['rtlSelesai'], '#008a17'], ['Belum selesai', $sr['rtlTotal'] - $sr['rtlSelesai'], '#f2a600']], 'tindak lanjut') : dsb_kosong('Belum ada tindak lanjut')) ?>
+    </div>
+  </section>
+</div>
+<?php endif; ?>
   <form method="get" class="saring">
     <input type="hidden" name="h" value="rapat">
     <div class="form-baris" style="flex:1"><label class="fl">Cari</label><input type="search" name="cari" value="<?= e($cari) ?>" placeholder="Judul, agenda, atau tempat rapat"></div>
