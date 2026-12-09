@@ -3820,3 +3820,50 @@ html:not(#_) .jad-rinci-penuh > .jad-kpi { display: none; }
 @media screen { html:not(#_) body table.tabel:not(:has(select)), html:not(#_) body table.tabel-padat:not(:has(select)) { clip-path: inset(0 round 12px); } html:not(#_) body .tabel-bungkus { border-radius: 12px; } }
 
 @media screen { html:not(#_):not(#_):not(#_) body table.matriks thead th { padding: 6px 8px !important; line-height: 1.25 !important; height: auto !important; vertical-align: middle; } html:not(#_):not(#_):not(#_) body table.matriks thead th .sub { margin: 0 !important; font-size: .7rem !important; } html:not(#_):not(#_):not(#_) body table.matriks thead th .aksi-baris { margin-top: 4px !important; gap: 4px; flex-wrap: nowrap; } html:not(#_):not(#_):not(#_) body table.matriks thead th .btn { height: 22px !important; min-height: 0 !important; padding: 0 8px !important; font-size: .72rem !important; } html:not(#_):not(#_):not(#_) body table.matriks thead th .btn-ikon { width: 22px !important; padding: 0 !important; } html:not(#_):not(#_):not(#_) body table.matriks thead th form { margin: 0; } }
+
+
+.kb-wadah { position: relative; }
+.kb-kotak { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px; border: 1.5px solid #cfd6e0; border-radius: 10px; background: #fff; min-height: 40px; }
+.kb-kotak:focus-within { border-color: #1f5fbf; box-shadow: 0 0 0 3px rgba(31, 95, 191, .14); }
+html:not(#_):not(#__) .kb-kotak input[type="search"] { flex: 1 1 200px; min-width: 160px; border: 0 !important; box-shadow: none !important; padding: 4px 2px; background: transparent; height: 28px; }
+.kb-chip-wadah { display: contents; }
+html:not(#_):not(#__) .kb-chip { display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: 99px; padding: 3px 10px; font-size: .76rem; font-weight: 700; background: #e2ecfb; color: #14305a; cursor: pointer; line-height: 1.4; }
+html:not(#_):not(#__) .kb-chip:hover { background: #cfe0f8; }
+.kb-daftar { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% - 22px); max-height: 240px; overflow-y: auto; background: #fff; border: 1px solid #c9d3e0; border-radius: 10px; box-shadow: 0 16px 34px -14px rgba(11, 37, 69, .4); padding: 6px; }
+.kb-daftar[hidden], .kb-butir[hidden], .kb-kosong[hidden] { display: none !important; }
+.kb-butir { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 8px; cursor: pointer; }
+.kb-butir:hover { background: #f1f5fb; }
+.kb-butir.dipilih { background: #e8f0fc; }
+.kb-butir input { flex: none; width: 16px; height: 16px; margin: 0; }
+.kb-butir span { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.kb-butir b { font-size: .84rem; font-weight: 600; }
+.kb-butir small { font-size: .72rem; color: #6b7280; }
+.kb-kosong { padding: 10px; margin: 0; font-size: .82rem; color: #6b7280; }
+.kb-tanda { color: #14305a; }
+
+.waktu-bersama { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.waktu-bersama > .form-baris { margin-bottom: 0; flex: 0 0 auto; }
+.waktu-bersama > .form-baris:nth-child(1) { width: 138px; }
+.waktu-bersama > .form-baris:nth-child(2), .waktu-bersama > .form-baris:nth-child(3) { width: 74px; }
+.waktu-bersama > .kb-wadah { flex: 1 1 180px; min-width: 180px; }
+
+form.kegiatan-ramping .langkah-akhir { margin-top: -14px; }
+
+html:not(#_) body[data-hal="kegiatan"] .isi form.kegiatan-ramping details.rincian[open] > .foto-bukti { margin-top: 0 !important; }
+
+html:not(#_) body[data-hal="kegiatan"] .isi form.kegiatan-ramping details.rincian[open]::details-content { row-gap: 14px !important; }
+html:not(#_) body[data-hal="kegiatan"] .isi form.kegiatan-ramping .langkah-akhir { margin-top: -6px; }
+
+.aksi-simpan { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+@media (min-width: 861px) {
+  html:not(#_) body[data-hal="kegiatan"] .isi form.kegiatan-ramping details.rincian[open] > .foto-bukti { grid-column: 1 !important; grid-row: 3 !important; }
+  html:not(#_) body[data-hal="kegiatan"] .isi form.kegiatan-ramping details.rincian[open] > .aksi-simpan { grid-column: 2 !important; grid-row: 3 !important; align-self: start; justify-content: flex-start; flex-wrap: nowrap; gap: 8px; margin-top: 23px; white-space: nowrap; }
+}
+
+@media (min-width: 861px) { html:not(#_) .aksi-simpan .btn { padding-left: 10px; padding-right: 10px; font-size: .78rem; } }
+
+html:not(#_) .kb-kotak { min-height: 32px; padding: 1px 8px; border-radius: 8px; }
+html:not(#_) body[data-hal="kegiatan"] .isi form.kegiatan-ramping .langkah-akhir { margin-top: -12px; }
+
+html:not(#_) .kb-kotak { box-sizing: border-box; height: auto; min-height: 32px; padding: 0 8px; }
+html:not(#_):not(#__) .kb-kotak input[type="search"] { height: 26px; padding-top: 0; padding-bottom: 0; }

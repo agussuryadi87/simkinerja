@@ -17,6 +17,7 @@ require __DIR__ . '/lib/dokumen.php';
 require __DIR__ . '/lib/hibah.php';
 require __DIR__ . '/lib/xlsx_sederhana.php';
 require __DIR__ . '/lib/rapb_format.php';
+require __DIR__ . '/lib/kegiatan_bersama.php';
 
 mulai_sesi();
 $_GET = array_filter($_GET, 'is_string');

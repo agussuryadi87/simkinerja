@@ -309,6 +309,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 hapus_foto_kegiatan((int) $id);
             } else {
                 pasang_foto_kegiatan($fotoBaru, (int) $id, $hapusFoto);
+                if (!post('id') && !empty($_POST['peserta']) && is_array($_POST['peserta'])) {
+                    $kb = kb_salin((int) $id, $data, $_POST['peserta'], $draft);
+                    if ($kb['ok']) {
+                        flash('Kegiatan ini juga tercatat untuk: <b>' . e(implode(', ', $kb['ok'])) . '</b>.', 'info');
+                    }
+                    if ($kb['lewat']) {
+                        flash('Dilewati karena sudah memiliki catatan yang sama: ' . e(implode(', ', $kb['lewat'])) . '.', 'warn');
+                    }
+                }
             }
         } catch (PDOException $ex) {
             error_log('Gagal menyimpan kegiatan: ' . $ex->getMessage());
@@ -341,6 +350,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             cs_harian_simpan((int) $k['id'], null);
         }
         atur_kegiatan_draft((int) $k['id'], false);
+        kb_hapus((int) $k['id']);
         catat_log('hapus_kegiatan', 'kegiatan', (int) $k['id'], $k['judul']);
         flash('Kegiatan dihapus.');
         if (post('dari') === 'hari') {
@@ -497,6 +507,7 @@ if (!$adalahCs && ($aksi === 'baru' || $aksi === 'ubah')) {
           <input type="url" id="kBukti" name="tautan_bukti" maxlength="1000" value="<?= e($v('tautan_bukti')) ?>"
                  placeholder="https://drive.google.com/… (foto, dokumen, notulen)">
         </div>
+        <?php if (!isset($k['id'])): ?><?= kb_medan() ?><?php endif; ?>
         <?= medan_foto_kegiatan(isset($k['id']) ? (int) $k['id'] : null) ?>
         </div>
       </div>
@@ -708,7 +719,7 @@ $saringAktif = ($_GET['tampil'] ?? '') === 'riwayat'
 
         <section class="langkah">
         <div class="langkah-kepala"><i data-no-absen="2">4</i><b>Waktu pelaksanaan</b></div>
-        <div class="form-grid-3">
+        <div class="waktu-bersama">
           <div class="form-baris">
             <label class="fl" for="hTanggal">Tanggal <span class="wajib">*</span></label>
             <input type="date" id="hTanggal" name="tanggal" required value="<?= e($v('tanggal', $tglBawaan)) ?>"
@@ -722,6 +733,7 @@ $saringAktif = ($_GET['tampil'] ?? '') === 'riwayat'
             <label class="fl" for="hSelesai">Jam selesai <span class="wajib">*</span></label>
             <input type="text" id="hSelesai" name="jam_selesai" required data-jam inputmode="numeric" maxlength="5" placeholder="16.00" autocomplete="off" value="<?= e(jam_isian($v('jam_selesai'))) ?>">
           </div>
+          <?= kb_medan() ?>
         </div>
         </section>
 
@@ -754,12 +766,12 @@ $saringAktif = ($_GET['tampil'] ?? '') === 'riwayat'
             <input type="text" id="hSk" name="nomor_sk" maxlength="100" value="<?= e($v('nomor_sk')) ?>" placeholder="Bila ada">
           </div>
           <?= medan_foto_kegiatan(null) ?>
+          <div class="aksi-simpan">
+            <button type="submit" class="btn btn-utama"><?= ikon('simpan', 15) ?> Simpan dan Kirim ke atasan</button>
+            <button type="submit" class="btn btn-garis" name="draft" value="1" formnovalidate title="Simpan sementara; belum dikirim ke atasan dan belum dinilai"><?= ikon('catatan', 15) ?> Simpan draft</button>
+          </div>
         </details>
         </section>
-      </div>
-      <div class="kartu-kaki">
-        <button type="submit" class="btn btn-utama"><?= ikon('simpan', 15) ?> Simpan dan Kirim ke atasan</button>
-        <button type="submit" class="btn btn-garis" name="draft" value="1" formnovalidate title="Simpan sementara; belum dikirim ke atasan dan belum dinilai"><?= ikon('catatan', 15) ?> Simpan draft</button>
       </div>
     </form>
     <?php endif; ?>
@@ -864,6 +876,7 @@ $bulanPilihan = pilihan_rentang($periode);
             <?php if ($k['hasil']): ?><span class="sub">Hasil: <?= e($k['hasil']) ?></span><?php endif; ?>
             <?php if ($k['tautan_bukti']): ?><span class="sub"><?= tautan_bukti_html((string) $k['tautan_bukti'], 'Bukti dukung') ?></span><?php endif; ?><?= tautan_foto_kegiatan((int) $k['id']) ?>
             <?php if ($k['catatan_atasan']): ?><span class="sub" style="color:<?= $k['status'] === 'revisi' ? 'var(--merah)' : 'var(--merek-700)' ?>"><?= ikon('pesan', 13) ?> <?= e($k['catatan_atasan']) ?></span><?php endif; ?>
+            <?= kb_penanda((int) $k['id']) ?>
           </td>
           <td><?= lencana_jenis($k['jenis']) ?></td>
           <td><?= e($k['satuan']) ?></td>
