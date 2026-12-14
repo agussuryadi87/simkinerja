@@ -773,6 +773,10 @@ $saringAktif = ($_GET['tampil'] ?? '') === 'riwayat'
         </details>
         </section>
       </div>
+      <div class="kartu-kaki" data-hanya-absen hidden>
+        <button type="submit" class="btn btn-utama"><?= ikon('simpan', 15) ?> Simpan dan Kirim ke atasan</button>
+        <button type="submit" class="btn btn-garis" name="draft" value="1" formnovalidate title="Simpan sementara; belum dikirim ke atasan dan belum dinilai"><?= ikon('catatan', 15) ?> Simpan draft</button>
+      </div>
     </form>
     <?php endif; ?>
 

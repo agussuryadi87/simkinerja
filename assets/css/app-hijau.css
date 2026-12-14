@@ -3865,5 +3865,7 @@ html:not(#_) body[data-hal="kegiatan"] .isi form.kegiatan-ramping .langkah-akhir
 html:not(#_) .kb-kotak { min-height: 32px; padding: 1px 8px; border-radius: 8px; }
 html:not(#_) body[data-hal="kegiatan"] .isi form.kegiatan-ramping .langkah-akhir { margin-top: -12px; }
 
-html:not(#_) .kb-kotak { box-sizing: border-box; height: 32px; min-height: 32px; padding: 0 8px; overflow: hidden; flex-wrap: nowrap; }
+html:not(#_) .kb-kotak { box-sizing: border-box; height: auto; min-height: 32px; padding: 0 8px; }
 html:not(#_):not(#__) .kb-kotak input[type="search"] { height: 26px; padding-top: 0; padding-bottom: 0; }
+
+html:not(#_):not(#__) form.kegiatan-ramping > .kartu-kaki[hidden] { display: none !important; }
